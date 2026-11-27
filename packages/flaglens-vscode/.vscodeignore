@@ -1,0 +1,10 @@
+.vscode/**
+src/**
+dist-test/**
+node_modules/**
+tsconfig*.json
+esbuild.config.mjs
+*.vsix
+dist/*.map
+dist/unwrap.cjs
+.gitignore

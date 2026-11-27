@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-test/
+out/
+*.vsix
+*.tsbuildinfo
+coverage/
+__pycache__/
+*.pyc
+
+# Generated FlagLens & environment secrets (created by bootstrap)
+.flaglens.json
+.env
+apps/demo-storefront/.env
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log

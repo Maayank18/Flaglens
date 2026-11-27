@@ -1,0 +1,199 @@
+{
+  "name": "flaglens-vscode",
+  "displayName": "FlagLens — Flagsmith DevKit & Inspector",
+  "description": "AST-powered inline CodeLens, Ghost Flag Linter, TypeGen, Environment Drift Explorer, Transient Identity Simulator, and Stale Flag Unwrapper for Flagsmith.",
+  "version": "0.1.0",
+  "publisher": "flaglens",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flaglens/flaglens"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "flagsmith",
+    "feature-flags",
+    "ast",
+    "remote-config",
+    "experimentation"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact",
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact",
+    "onLanguage:python"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "flaglens",
+          "title": "FlagLens",
+          "icon": "media/flaglens.svg"
+        }
+      ]
+    },
+    "views": {
+      "flaglens": [
+        {
+          "id": "flaglens.flagsView",
+          "name": "Flags & Env Drift"
+        },
+        {
+          "type": "webview",
+          "id": "flaglens.simulatorView",
+          "name": "Identity Simulator"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "flaglens.flagsView",
+        "contents": "Connect FlagLens to Flagsmith Cloud or a local Docker stack.\n[Connect to Flagsmith](command:flaglens.connect)\n[Refresh Connection](command:flaglens.refresh)",
+        "when": "false"
+      }
+    ],
+    "commands": [
+      {
+        "command": "flaglens.connect",
+        "title": "FlagLens: Connect to Flagsmith",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "flaglens.refresh",
+        "title": "FlagLens: Refresh Flags",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "flaglens.toggleFlag",
+        "title": "FlagLens: Toggle Flag",
+        "icon": "$(symbol-boolean)"
+      },
+      {
+        "command": "flaglens.createFlag",
+        "title": "FlagLens: Create Flag in Flagsmith",
+        "icon": "$(add)"
+      },
+      {
+        "command": "flaglens.generateTypes",
+        "title": "FlagLens: Generate Types",
+        "icon": "$(symbol-interface)"
+      },
+      {
+        "command": "flaglens.unwrapFlag",
+        "title": "FlagLens: Unwrap Stale Flag"
+      },
+      {
+        "command": "flaglens.simulateFlag",
+        "title": "FlagLens: Simulate Flag in Identity Simulator"
+      },
+      {
+        "command": "flaglens.copyFlagKey",
+        "title": "FlagLens: Copy Flag Key",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "flaglens.findFlagReferences",
+        "title": "FlagLens: Find Code References",
+        "icon": "$(references)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "flaglens.refresh",
+          "when": "view == flaglens.flagsView",
+          "group": "navigation"
+        },
+        {
+          "command": "flaglens.generateTypes",
+          "when": "view == flaglens.flagsView",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "flaglens.toggleFlag",
+          "when": "view == flaglens.flagsView && (viewItem == flag || viewItem == envDetail)",
+          "group": "inline@1"
+        },
+        {
+          "command": "flaglens.findFlagReferences",
+          "when": "view == flaglens.flagsView && viewItem == flag",
+          "group": "inline@2"
+        },
+        {
+          "command": "flaglens.copyFlagKey",
+          "when": "view == flaglens.flagsView && viewItem == flag",
+          "group": "inline@3"
+        },
+        {
+          "command": "flaglens.createFlag",
+          "when": "view == flaglens.flagsView && viewItem == ghostFlag",
+          "group": "inline@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "FlagLens",
+      "properties": {
+        "flaglens.apiUrl": {
+          "type": "string",
+          "default": "http://localhost:8000/api/v1",
+          "description": "Flagsmith API base URL (overridden by .flaglens.json if present)."
+        },
+        "flaglens.masterApiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Flagsmith Organisation Master API Key (overridden by .flaglens.json if present)."
+        },
+        "flaglens.projectId": {
+          "type": "number",
+          "default": 0,
+          "description": "Flagsmith Project ID (overridden by .flaglens.json if present)."
+        },
+        "flaglens.defaultEnvironment": {
+          "type": "string",
+          "default": "Development",
+          "description": "Default environment name for quick toggles."
+        },
+        "flaglens.generatedTypesPath": {
+          "type": "string",
+          "default": "apps/demo-storefront/src/flagsmith-types.d.ts",
+          "description": "Workspace-relative path where FlagLens: Generate Types writes flagsmith-types.d.ts."
+        },
+        "flaglens.pollIntervalSeconds": {
+          "type": "number",
+          "default": 15,
+          "minimum": 5,
+          "description": "Polling interval (seconds) to sync Flagsmith states."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node esbuild.config.mjs",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/ast/unwrapFlag.test.js",
+    "package": "node esbuild.config.mjs && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "typescript": "^5.6.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.0"
+  }
+}

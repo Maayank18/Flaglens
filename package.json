@@ -1,0 +1,26 @@
+{
+  "name": "flaglens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FlagLens — VS Code Extension + 1-Command Self-Hosted Flagsmith Local DevKit",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "stack:up": "node scripts/bootstrap.mjs",
+    "stack:connect": "node scripts/connect.mjs",
+    "stack:down": "docker compose down",
+    "stack:reset": "docker compose down -v",
+    "build:ext": "npm --workspace=packages/flaglens-vscode run build",
+    "test:ext": "npm --workspace=packages/flaglens-vscode run test",
+    "package:vsix": "npm --workspace=packages/flaglens-vscode run package",
+    "flag:unwrap": "node scripts/unwrap.mjs",
+    "dev:demo": "npm --workspace=apps/demo-storefront run dev",
+    "build:demo": "npm --workspace=apps/demo-storefront run build"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
