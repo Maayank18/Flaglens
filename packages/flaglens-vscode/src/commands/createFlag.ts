@@ -1,6 +1,9 @@
 import * as vscode from 'vscode';
+import { FlagsmithApiError } from '../api/flagsmithClient.js';
 import { FlagTreeItem } from '../providers/treeDataProvider.js';
 import { FlagStore } from '../state/flagStore.js';
+
+const inFlightCreations = new Set<string>();
 
 export async function createFlagCommand(
   store: FlagStore,
@@ -31,42 +34,66 @@ export async function createFlagCommand(
     )?.trim();
   }
 
-  if (!flagKey) return;
+  if (!flagKey || inFlightCreations.has(flagKey)) return;
+  inFlightCreations.add(flagKey);
 
   try {
-    const created = await client.createFeature({
-      name: flagKey,
-      description: 'Created from IDE via FlagLens Ghost Flag Quick-Fix',
-      default_enabled: true,
-      initial_value: null,
-      type: 'STANDARD',
-    });
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Window,
+        title: `FlagLens: Creating "${flagKey}" in Flagsmith...`,
+      },
+      async () => {
+        try {
+          const created = await client.createFeature({
+            name: flagKey,
+            description: 'Created from IDE via FlagLens Ghost Flag Quick-Fix',
+            default_enabled: true,
+            initial_value: null,
+            type: 'STANDARD',
+          });
 
-    // Keep Production OFF by default so new flags start safely enabled in Development only
-    const envs = store.getEnvironments();
-    const prodEnv = envs['Production'];
-    if (prodEnv) {
-      const states = await client.listEnvironmentFeatureStates(prodEnv.apiKey);
-      const prodDefault = states.find(
-        (s) => s.feature === created.id && !s.feature_segment && !s.identity
-      );
-      if (prodDefault && prodDefault.enabled) {
-        await client.patchFeatureState(prodEnv.apiKey, prodDefault.id, {
-          enabled: false,
-          feature_state_value: prodDefault.feature_state_value,
-          environmentId: prodEnv.id,
-          featureId: created.id,
-        });
+          // Keep Production OFF by default so new flags start safely enabled in Development only
+          const envs = store.getEnvironments();
+          const prodEnv = envs['Production'];
+          if (prodEnv) {
+            const states = await client.listEnvironmentFeatureStates(prodEnv.apiKey, created.id);
+            const prodDefault = states.find(
+              (s) => s.feature === created.id && !s.feature_segment && !s.identity
+            );
+            if (prodDefault && prodDefault.enabled) {
+              await client.patchFeatureState(prodEnv.apiKey, prodDefault.id, {
+                enabled: false,
+                feature_state_value: prodDefault.feature_state_value,
+                environmentId: prodEnv.id,
+                featureId: created.id,
+              });
+            }
+          }
+
+          await store.refresh();
+          vscode.window.showInformationMessage(
+            `FlagLens: Created "${flagKey}" in Flagsmith (Dev: ON, Prod: OFF).`
+          );
+        } catch (err) {
+          if (
+            err instanceof FlagsmithApiError &&
+            err.status === 400 &&
+            err.message.toLowerCase().includes('already exists')
+          ) {
+            await store.refresh();
+            vscode.window.showInformationMessage(
+              `FlagLens: "${flagKey}" already exists in Flagsmith — synced.`
+            );
+            return;
+          }
+          vscode.window.showErrorMessage(
+            `Failed to create "${flagKey}" in Flagsmith: ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
       }
-    }
-
-    await store.refresh();
-    vscode.window.showInformationMessage(
-      `FlagLens: Created "${flagKey}" in Flagsmith (Dev: ON, Prod: OFF).`
     );
-  } catch (err) {
-    vscode.window.showErrorMessage(
-      `Failed to create "${flagKey}" in Flagsmith: ${err instanceof Error ? err.message : String(err)}`
-    );
+  } finally {
+    inFlightCreations.delete(flagKey);
   }
 }

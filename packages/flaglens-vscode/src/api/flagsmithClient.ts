@@ -138,9 +138,13 @@ export class FlagsmithClient {
     );
   }
 
-  async listEnvironmentFeatureStates(envApiKey: string): Promise<FlagsmithFeatureState[]> {
+  async listEnvironmentFeatureStates(
+    envApiKey: string,
+    featureId?: number
+  ): Promise<FlagsmithFeatureState[]> {
+    const query = featureId !== undefined ? `?feature=${featureId}` : '';
     return this.listAll<FlagsmithFeatureState>(
-      `/environments/${envApiKey}/featurestates/`,
+      `/environments/${envApiKey}/featurestates/${query}`,
       this.managementHeaders
     );
   }
